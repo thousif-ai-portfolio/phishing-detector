@@ -1,0 +1,10 @@
+,0
+log_n_urls,-0.56528956
+has_ip_url,-0.0650463
+n_suspicious_urls,-0.029457726
+link_text_mismatch,0.03331583
+has_shortener,0.118055746
+urgency_count,0.1520916
+max_p_url,0.2004669
+mean_p_url,1.1434826
+p_text,3.9274113

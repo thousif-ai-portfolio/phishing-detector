@@ -1,0 +1,8 @@
+,accuracy,precision,recall,f1,roc_auc,pr_auc,fpr,tpr_at_fpr_1pct,tpr_at_fpr_0.1pct,ms_per_item
+Email only (DistilBERT),0.9867,0.9571,0.971,0.964,0.9972,0.9861,0.0098,0.9783,0.3623,
+URL only (max URL score),0.5625,0.2412,0.6449,0.3511,0.6363,0.4779,0.456,0.2174,0.1594,
+Fusion (LR),0.9867,0.9571,0.971,0.964,0.9949,0.9834,0.0098,0.9855,0.587,
+Email only (DistilBERT) [emails with URLs],0.9875,0.955,0.9725,0.9636,0.9972,0.9855,0.0094,0.9817,0.4128,
+URL only (max URL score) [emails with URLs],0.5305,0.2412,0.8165,0.3724,0.7537,0.5563,0.5283,0.2752,0.2018,
+Fusion (LR) [emails with URLs],0.9875,0.955,0.9725,0.9636,0.9944,0.985,0.0094,0.9817,0.7431,
+Fusion (LR) out-of-fold on validation,0.9947,0.9855,0.9855,0.9855,0.9993,0.9968,0.0033,0.9928,0.7101,

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phishing Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1><span class="logo" aria-hidden="true">&#128737;</span> Phishing Detection System</h1>
+      <p class="sub">Deep-learning analysis of URLs and emails: CNN-BiLSTM, DistilBERT, fusion and LIME</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="status" class="status" role="status" hidden></div>
+
+    <section class="card">
+      <div class="tabs" role="tablist" aria-label="Scanner type">
+        <button class="tab active" role="tab" id="tab-url" aria-selected="true" aria-controls="panel-url" data-tab="url">URL Scanner</button>
+        <button class="tab" role="tab" id="tab-email" aria-selected="false" aria-controls="panel-email" data-tab="email">Email Scanner</button>
+      </div>
+
+      <div class="panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url">
+        <label for="url-input">Paste a URL to check</label>
+        <textarea id="url-input" rows="2" maxlength="2048" spellcheck="false"
+                  placeholder="e.g. http://secure-login.example-bank.xyz/verify"></textarea>
+        <p class="hint">The link is analysed as text only. It is never opened.</p>
+      </div>
+
+      <div class="panel" id="panel-email" role="tabpanel" aria-labelledby="tab-email" hidden>
+        <label for="email-input">Paste the email text (subject and body)</label>
+        <textarea id="email-input" rows="10" maxlength="20000"
+                  placeholder="Subject: Your account has been suspended&#10;&#10;Dear customer, ..."></textarea>
+        <p class="hint"><span id="email-count">0</span> / 20000 characters. The verdict appears in a few seconds; the word explanation follows about 20–30 seconds later.</p>
+      </div>
+
+      <div class="actions">
+        <button id="scan-btn" class="btn">Scan</button>
+        <button id="clear-btn" class="btn ghost" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section id="results" class="card results" hidden aria-live="polite">
+      <div class="verdict-row">
+        <span id="verdict" class="badge"></span>
+        <div class="conf">
+          <div class="conf-label">Confidence <strong id="confidence"></strong></div>
+          <div class="meter" aria-hidden="true"><div id="meter-fill" class="meter-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="scores" class="scores"></div>
+
+      <div id="url-block" class="block" hidden>
+        <h3>URL risk analysis</h3>
+        <div id="url-list"></div>
+      </div>
+
+      <div id="mismatch-block" class="block" hidden>
+        <h3>Links whose text and destination differ</h3>
+        <ul id="mismatch-list" class="plain"></ul>
+      </div>
+
+      <div id="flags-block" class="block" hidden>
+        <h3>Warning signs in the URL</h3>
+        <ul id="flags-list" class="plain"></ul>
+      </div>
+
+      <div id="words-block" class="block" hidden>
+        <h3>Words influencing the prediction (LIME)</h3>
+        <p class="hint"><span class="chip up">red</span> pushed towards phishing,
+          <span class="chip down">green</span> pushed towards safe.</p>
+        <div id="words" class="chips"></div>
+      </div>
+
+      <p id="note" class="note"></p>
+      <p id="method" class="hint"></p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">Final-year project. For research and education. Always verify suspicious messages through official channels.</footer>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

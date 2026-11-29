@@ -1,0 +1,8 @@
+perturbation,detection_rate
+none,0.6645
+add_https,0.6645
+add_www,0.6645
+uppercase_host,0.6645
+homoglyph_host,0.98
+append_benign_path,0.6645
+insert_hyphen,0.845

@@ -1,0 +1,63 @@
+[
+  {
+    "url": "vbnmkjhh.wixsite.com",
+    "probability": 0.9998,
+    "segments": [
+      "com",
+      "hh.w"
+    ]
+  },
+  {
+    "url": "btadjusmenthome.wixsite.com",
+    "probability": 0.9989,
+    "segments": [
+      "me.wi",
+      "com"
+    ]
+  },
+  {
+    "url": "9adhity.com",
+    "probability": 0.2077,
+    "segments": [
+      "com"
+    ]
+  },
+  {
+    "url": "gotpropertyorlando.com",
+    "probability": 0.3063,
+    "segments": [
+      "tproper",
+      "o.com"
+    ]
+  },
+  {
+    "url": "cbespania.info",
+    "probability": 0.3558,
+    "segments": [
+      "nfo"
+    ]
+  },
+  {
+    "url": "amazceom-co-jp.amazzeocn.lrdyf.cn",
+    "probability": 1.0,
+    "segments": [
+      "yf.cn",
+      "jp."
+    ]
+  },
+  {
+    "url": "dapps-connects.herokuapp.com",
+    "probability": 0.9995,
+    "segments": [
+      "ts.he",
+      "com"
+    ]
+  },
+  {
+    "url": "coolboxpc.com",
+    "probability": 0.2778,
+    "segments": [
+      "com"
+    ]
+  }
+]

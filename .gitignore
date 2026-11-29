@@ -1,0 +1,18 @@
+.venv/
+.claude/
+results/log_*.txt
+results/ALL_DONE.flag
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datasets are large and have their own licences - do not upload them to GitHub.
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Trained models are large (DistilBERT ~260 MB). Share them via Google Drive.
+models/*
+!models/.gitkeep

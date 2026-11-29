@@ -1,0 +1,15 @@
+# Local laptop (CPU). Install PyTorch first with the CPU-only command in README.md
+# (it is much smaller than the default GPU build).
+torch>=2.5
+transformers>=4.45
+scikit-learn>=1.5
+pandas>=2.2
+numpy>=1.26
+flask>=3.0
+lime>=0.2.0.1
+joblib>=1.4
+matplotlib>=3.8
+pytest>=8.0
+# only for scripts/build_docs.py (report, paper, slides)
+python-docx>=1.1
+python-pptx>=1.0

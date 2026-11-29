@@ -1,0 +1,63 @@
+"""Find links inside an email (Phase 7).
+
+Simple idea: an email is just text. We search it for things that look like
+links (http://..., https://..., www....) and for HTML links <a href="...">.
+We NEVER open or visit these links - we only read them as text.
+"""
+from __future__ import annotations
+
+import re
+
+from src.preprocessing import URL_RE, get_domain, normalize_url
+
+HREF_RE = re.compile(r"""(?is)<a\b[^>]*?\bhref\s*=\s*["']?([^"'\s>]+)["']?[^>]*>(.*?)</a\s*>""")
+_TAG_RE = re.compile(r"(?s)<[^>]+>")
+_TRAILING = ".,;:!?)]}'\">"
+_LOOKS_LIKE_DOMAIN = re.compile(r"(?i)^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/\S*)?$")
+MAX_URLS = 50
+
+
+def defang(text: str) -> str:
+    """Undo common link hiding tricks: hxxp:// -> http://, example[.]com -> example.com."""
+    text = re.sub(r"(?i)\bhxxp(s?)://", r"http\1://", text)
+    return re.sub(r"\[\.\]|\(\.\)|\{\.\}", ".", text)
+
+
+def extract_urls(text: str, max_urls: int = MAX_URLS) -> list[str]:
+    """Return unique URLs found in the text, in the order they appear."""
+    text = defang(str(text))
+    found = []
+    for m in HREF_RE.finditer(text):
+        href = m.group(1).strip()
+        if href.lower().startswith(("http://", "https://", "www.")):
+            found.append(href)
+    for m in URL_RE.finditer(text):
+        found.append(m.group(0))
+    out, seen = [], set()
+    for u in found:
+        u = u.rstrip(_TRAILING)
+        key = normalize_url(u)
+        if len(key) > 3 and key not in seen:
+            seen.add(key)
+            out.append(u)
+        if len(out) >= max_urls:
+            break
+    return out
+
+
+def find_link_mismatches(text: str) -> list[dict]:
+    """Find HTML links whose visible text shows one website but point to another.
+
+    Example: <a href="http://evil.xyz">www.paypal.com</a>  -> classic phishing trick.
+    """
+    mismatches = []
+    for m in HREF_RE.finditer(defang(str(text))):
+        href = m.group(1).strip()
+        shown = _TAG_RE.sub("", m.group(2)).strip()
+        if not shown or not _LOOKS_LIKE_DOMAIN.match(shown):
+            continue
+        if not href.lower().startswith(("http://", "https://", "www.")):
+            continue
+        if get_domain(shown) != get_domain(href):
+            mismatches.append({"shown": shown[:200], "actual": href[:500]})
+    return mismatches
