@@ -1,0 +1,13 @@
+---
+description: Project rules for the Phishing Detection System. Read before every task.
+alwaysApply: true
+---
+
+Before starting any task in this project:
+
+1. Read `CLAUDE.md` at the project root and follow it. It holds the full project rules,
+   folder map, commands and the rules that must not break.
+2. Read every file you are going to change, and the files that use it, before editing.
+3. After the change, run `.\.venv\Scripts\python.exe -m pytest -q` and report the result.
+
+@CLAUDE.md

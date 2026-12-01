@@ -1,24 +1,28 @@
 :root {
-  --bg: #f4f6fa;
+  /* Black-and-white theme: "bad" is solid black, "good" is outlined white. */
+  --bg: #ffffff;
   --card: #ffffff;
-  --text: #1c2330;
-  --muted: #5d6779;
-  --border: #dde2ea;
-  --accent: #2f5bea;
+  --text: #000000;
+  --muted: #555555;
+  --border: #cccccc;
+  --accent: #000000;
   --accent-text: #ffffff;
-  --danger: #c62828;
-  --danger-bg: #fde8e8;
-  --ok: #1b7f3b;
-  --ok-bg: #e3f5e8;
-  --warn: #a15c00;
-  --warn-bg: #fff1dc;
+  --danger: #ffffff;
+  --danger-bg: #000000;
+  --ok: #000000;
+  --ok-bg: #ffffff;
+  --warn: #000000;
+  --warn-bg: #e6e6e6;
+  --fill-bad: #000000;
+  --fill-good: #9a9a9a;
   --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #11151c; --card: #1a2029; --text: #e7ebf1; --muted: #9aa4b5; --border: #2c3442;
-    --accent: #6b8cff; --accent-text: #0d1220;
-    --danger: #ff7b7b; --danger-bg: #3a1f22; --ok: #6fd38f; --ok-bg: #1b3224; --warn: #ffc069; --warn-bg: #3a2c16;
+    --bg: #000000; --card: #0d0d0d; --text: #ffffff; --muted: #aaaaaa; --border: #333333;
+    --accent: #ffffff; --accent-text: #000000;
+    --danger: #000000; --danger-bg: #ffffff; --ok: #ffffff; --ok-bg: #000000; --warn: #ffffff; --warn-bg: #262626;
+    --fill-bad: #ffffff; --fill-good: #666666;
   }
 }
 * { box-sizing: border-box; }
@@ -29,7 +33,7 @@ body {
 .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
 .top { background: var(--card); border-bottom: 1px solid var(--border); padding: 20px 0; margin-bottom: 24px; }
 h1 { margin: 0; font-size: 1.6rem; }
-.logo { margin-right: 4px; }
+.logo { margin-right: 4px; filter: grayscale(1); }
 .sub { margin: 4px 0 0; color: var(--muted); }
 h3 { font-size: 1rem; margin: 0 0 8px; }
 
@@ -62,14 +66,14 @@ textarea {
 .verdict-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
 .badge { font-weight: 800; font-size: 1.25rem; padding: 8px 18px; border-radius: 999px; }
 .badge.bad { background: var(--danger-bg); color: var(--danger); }
-.badge.good { background: var(--ok-bg); color: var(--ok); }
+.badge.good { background: var(--ok-bg); color: var(--ok); border: 2px solid var(--ok); }
 .conf { flex: 1; min-width: 200px; }
 .conf-label { font-size: 0.9rem; color: var(--muted); margin-bottom: 4px; }
 .conf-label strong { color: var(--text); }
 .meter { height: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .meter-fill { height: 100%; width: 0; transition: width 0.5s ease; background: var(--accent); }
-.meter-fill.bad { background: var(--danger); }
-.meter-fill.good { background: var(--ok); }
+.meter-fill.bad { background: var(--fill-bad); }
+.meter-fill.good { background: var(--fill-good); }
 
 .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 8px; }
 .score { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
@@ -83,14 +87,14 @@ textarea {
 .url-text mark { background: var(--danger-bg); color: var(--danger); border-radius: 3px; padding: 0 1px; }
 .pill { font-size: 0.78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 .pill.high { background: var(--danger-bg); color: var(--danger); }
-.pill.medium { background: var(--warn-bg); color: var(--warn); }
-.pill.low { background: var(--ok-bg); color: var(--ok); }
+.pill.medium { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+.pill.low { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
 .mini { height: 6px; margin-top: 6px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.88rem; }
 .chip.up { background: var(--danger-bg); color: var(--danger); }
-.chip.down { background: var(--ok-bg); color: var(--ok); }
+.chip.down { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok); }
 .plain { margin: 0; padding-left: 18px; }
 .plain li { word-break: break-all; }
 .note { margin-top: 16px; font-size: 0.85rem; color: var(--muted); border-left: 3px solid var(--border); padding-left: 10px; }
