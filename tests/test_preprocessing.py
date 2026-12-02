@@ -43,6 +43,22 @@ def test_clean_email_strips_html_and_links():
     assert "[URL]" in out and "evil.xyz" not in out and "[EMAIL]" in out
 
 
+def test_clean_email_hides_era_clues():
+    raw = ("Subject: Re: rpm\n\nOn Tue, 3 Sep 2002, Bob wrote:\n> > old text\n> more\nMy reply in 2002.\n"
+           "_______________________________________________\nRPM-List mailing list\n"
+           "http://lists.example.net/mailman/listinfo/rpm-list")
+    out = clean_email(raw)
+    assert "2002" not in out and "[YEAR]" in out
+    assert "wrote" not in out and ">" not in out and "mailing list" not in out and "___" not in out
+    assert "old text" in out and "My reply" in out  # quoted words are kept, only the markers go
+    assert clean_email(out) == out
+
+
+def test_clean_email_html_links_become_url_token():
+    out = clean_email('<p>Verify <a\nhref="http://x.com/2024/a"\n>here</a> now</p>')
+    assert out == "Verify [URL] here now"
+
+
 def test_prepare_url_dataset_dedupes_and_splits_by_domain(tmp_path):
     rows = []
     for i in range(300):
