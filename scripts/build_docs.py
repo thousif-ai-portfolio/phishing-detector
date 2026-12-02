@@ -102,7 +102,10 @@ def narrative(R):
         "fusion_main": compare("The fusion model", fu, "email-only DistilBERT", eo) + "; " +
                        compare("fusion", fu, "URL-only scoring", uo) + ". At a strict 0.1% false-positive rate, fusion "
                        f"detected {pct(fu['tpr_at_fpr_0.1pct'])} of phishing emails versus {pct(eo['tpr_at_fpr_0.1pct'])} "
-                       "for the email model alone, so the URL evidence mainly helps when false alarms must be kept very low. "
+                       "for the email model alone, " +
+                       ("so the URL evidence mainly helps when false alarms must be kept very low. "
+                        if fu['tpr_at_fpr_0.1pct'] > eo['tpr_at_fpr_0.1pct'] else
+                        "so on this data the URL evidence does not improve on the email model. ") +
                        "URL-only scoring is weak on emails because the URL model was trained on PhiUSIIL hosts, while the "
                        "links inside 2002 SpamAssassin emails look very different (domain shift).",
         "robust": (f"Robustness: the CNN + BiLSTM detected {pct(rob['none'])} of sampled phishing hosts unchanged; the hardest "
@@ -133,7 +136,8 @@ LIMITATIONS = [
     "both classes were reduced to host names. The URL model therefore cannot use path information, and legitimate hosts are "
     "biased towards well-known domains.",
     "Legitimate emails (SpamAssassin, 2002) and phishing emails (Nazario, 2022-2024) come from different decades. Headers were "
-    "removed and corpus-specific names masked, but writing style, topics and formatting still differ by era, so email scores "
+    "removed, corpus-specific names masked, and the clearest era clues hidden (years, reply quoting, 'X wrote:' lines, "
+    "mailing-list footers), which changed scores very little. Writing style and topics still differ by era, so email scores "
     "are likely optimistic. The top-weighted words of the TF-IDF baseline (results/email_baseline_top_words.csv) should be "
     "inspected for such artifacts.",
     "Training ran on a 2-core laptop CPU with a small budget ({url_epochs} epochs for the URL models; {email_epochs} epoch(s) "

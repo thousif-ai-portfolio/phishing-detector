@@ -196,13 +196,13 @@ Full tables and graphs are in `results/`. These were produced by `scripts/run_pi
 | | LR (TF-IDF char 3-5) | 0.8440 | 0.7304 | 0.8776 | 5.64% |
 | | CNN | 0.8606 | 0.7583 | 0.8902 | 4.24% |
 | | **CNN + BiLSTM** | **0.8631** | **0.7652** | **0.8936** | 4.54% |
-| Email (752 emails) | LR (TF-IDF words) | 0.9920 | 0.9779 | 0.9997 | 0.16% |
-| | DistilBERT | 0.9867 | 0.9640 | 0.9972 | 0.98% |
-| Email + URLs | Fusion (LR) | 0.9867 | 0.9640 | 0.9949 | 0.98% |
+| Email (752 emails) | LR (TF-IDF words) | 0.9907 | 0.9744 | 0.9991 | 0.33% |
+| | DistilBERT | 0.9894 | 0.9712 | 0.9985 | 0.81% |
+| Email + URLs | Fusion (LR) | 0.9894 | 0.9712 | 0.9963 | 0.81% |
 
-- At a 0.1% false-positive rate, fusion detects 58.7% of phishing emails, compared with 36.2% for DistilBERT alone.
-- The email scores are inflated by an era gap: legitimate mail is from 2002 and phishing from 2022–2024. The baseline's top words include years. See `results/email_baseline_top_words.csv` and the report's Limitations section.
-- Tests: 63 passed, including end-to-end edge cases with the real models.
+- At a 0.1% false-positive rate, fusion detects 55.8% of phishing emails, compared with 62.3% for DistilBERT alone. On this data the URL evidence doesn't add to the email model.
+- Legitimate mail is from 2002 and phishing from 2022–2024. `clean_email` hides the clearest era clues (years become `[YEAR]`; reply quoting, "X wrote:" lines and mailing-list footers are removed; HTML links count as `[URL]` like plain-text links). Scores barely changed after this, but topic differences remain (for example "linux" and "list" are top legitimate words). See `results/email_baseline_top_words.csv` and the report's Limitations section.
+- Tests: 65 passed, including end-to-end edge cases with the real models.
 
 ## Limitations
 

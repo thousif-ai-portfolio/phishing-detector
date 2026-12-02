@@ -151,6 +151,11 @@ def lexical_matrix(urls) -> np.ndarray:
 
 
 # -------------------------------------------------------------- email helpers
+_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+_QUOTE_RE = re.compile(r"(?m)^[ \t]*(?:>[ \t]?)+")                 # "> > quoted reply" markers
+_WROTE_RE = re.compile(r"(?im)^[^\n]{0,200}\bwrote:[ \t]*$")      # "On Mon, Bob wrote:"
+_LIST_FOOTER_RE = re.compile(r"(?is)\n[ \t]*[_=-]{20,}[ \t]*\n[^\n]*mailing list.*$")
+_RULE_RE = re.compile(r"[_=*~-]{5,}")                              # "______" separator lines
 def clean_email(text: str, max_chars: int = EMAIL_MAX_CHARS) -> str:
     """Turn raw email text (maybe HTML) into plain readable text.
 
@@ -158,12 +163,23 @@ def clean_email(text: str, max_chars: int = EMAIL_MAX_CHARS) -> str:
     - replaces links with the word [URL] (the URL model handles links separately)
     - replaces email addresses with [EMAIL]
     - collapses extra spaces
+
+    It also hides "era" clues. Our legitimate mail is from 2002 mailing lists and our
+    phishing from 2022-2024, so years, "> " reply quoting, "X wrote:" lines and list
+    footers almost perfectly separate the classes without saying anything about phishing.
     """
     t = html.unescape(str(text))
     t = re.sub(r"(?is)<(script|style)\b.*?</\1\s*>", " ", t)
+    t = _LIST_FOOTER_RE.sub("\n", t)
+    # An HTML link counts as [URL] too, like a plain-text one (before, HTML links simply vanished).
+    t = re.sub(r"(?is)<a\b[^>]*>", " [URL] ", t)
     t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = _WROTE_RE.sub(" ", t)  # after tag removal, so a ">" that closes a tag is never touched
+    t = _QUOTE_RE.sub("", t)
     t = URL_RE.sub(" [URL] ", t)
     t = EMAIL_ADDR_RE.sub(" [EMAIL] ", t)
+    t = _YEAR_RE.sub(" [YEAR] ", t)
+    t = _RULE_RE.sub(" ", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t[:max_chars]
 

@@ -64,16 +64,16 @@ Duplicates (after normalization), near-duplicate emails, conflicting labels, the
 False alarms on real business mail are costly, so users stop trusting the tool. TPR at 1% / 0.1% FPR shows how much phishing we catch when false alarms are kept very low.
 
 **18. Accuracy is high. Is the model really that good?**
-Not necessarily. The legitimate emails (SpamAssassin) are from 2002 and the phishing emails (Nazario) are from 2022–2024. The TF-IDF baseline's most important words include "2024", "2023" and "2022" for phishing and "2002" and "mailing list" for legitimate mail, so part of the score comes from telling the decades apart. I removed headers and masked the corpus owner's name, but the era gap remains. It's stated as a limitation, and a time-matched corpus is future work.
+Not necessarily. The legitimate emails (SpamAssassin) are from 2002 and the phishing emails (Nazario) are from 2022–2024. In the first run, the TF-IDF baseline's most important words included "2024", "2023" and "2022" for phishing and "2002" and "mailing list" for legitimate mail. I measured these clues: years, "> " reply quoting, "X wrote:" lines and mailing-list footers each appeared in 25–55% of one class and almost 0% of the other, and HTML links were being deleted so phishing emails lost their [URL] marker. The cleaning step now hides all of these, and I retrained. The scores barely changed (DistilBERT F1 0.964 → 0.971), so the models weren't mainly relying on them. Topic differences remain (tech mailing-list words such as "linux"), so a time-matched corpus is still future work.
 
 **18b. Why are your URL scores lower than in many papers (ROC-AUC 0.894, not 0.99)?**
 In PhiUSIIL, every legitimate URL is a bare homepage, while many phishing URLs have long paths. A model trained on full URLs could get a near-perfect score just by checking "has a path". I removed that shortcut by training on host names only, for both classes, and by splitting by domain so no website appears in both train and test. The lower score is the honest one.
 
 **18c. Why did the simple TF-IDF model beat DistilBERT on emails?**
-Because the dataset makes the task too easy, as explained in Q18: single words such as years separate the classes almost perfectly, and a linear model captures that directly. DistilBERT was also trained on a small CPU budget (1 epoch, 128 tokens). On harder, time-matched data, the transformer's understanding of sentences should matter more.
+Because the dataset makes the task too easy, as explained in Q18: single topic words (such as "linux" or "password") separate the classes well, and a linear model captures that directly. The gap is now small (F1 0.974 vs 0.971), and DistilBERT has the better ROC-AUC on the same test split. DistilBERT was also trained on a small CPU budget (1 epoch, 128 tokens). On harder, time-matched data, the transformer's understanding of sentences should matter more.
 
 **18d. What did fusion add?**
-F1 stayed the same as DistilBERT alone (0.964), but at a very strict 0.1% false-positive rate, fusion caught 58.7% of phishing emails compared with 36.2% for DistilBERT alone. The URL evidence helps most when false alarms must be kept very low.
+On this data, nothing measurable. F1 is the same as DistilBERT alone (0.971), and at a very strict 0.1% false-positive rate, fusion caught 55.8% of phishing emails compared with 62.3% for DistilBERT alone. The URL model was trained on PhiUSIIL host names, and the links inside 2002 SpamAssassin emails look very different (domain shift), so URL-only scoring on emails is weak (ROC-AUC 0.66). In the first run, before the era clues were removed, fusion did help at 0.1% FPR (58.7% vs 36.2%). That gain disappeared once the email model got stronger. Fusion is still useful in the app, because it shows which links are risky and why.
 
 **19. What is PR-AUC and why use it?**
 The area under the precision-recall curve. It's more informative than ROC-AUC when classes are imbalanced.
