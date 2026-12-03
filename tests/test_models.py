@@ -9,7 +9,7 @@ import pytest
 import torch
 
 from src.baselines import train_url_baselines
-from src.evaluation import compute_metrics, url_robustness
+from src.evaluation import best_f1_threshold, bootstrap_ci, compute_metrics, url_robustness
 from src.explainability import explain_url
 from src.fusion import FEATURE_NAMES, FusionModel, ablation, build_features, train_fusion
 from src.url_model import CharEncoder, URLClassifier, URLDetector, train_url_model
@@ -83,6 +83,16 @@ def test_url_baselines_run(tmp_path):
 def test_metrics():
     m = compute_metrics([0, 0, 1, 1], [0.1, 0.6, 0.4, 0.9])
     assert m["confusion_matrix"] == [[1, 1], [1, 1]] and m["fpr"] == 0.5
+
+
+def test_threshold_and_bootstrap():
+    y = np.array([0] * 50 + [1] * 50)
+    good = np.r_[np.linspace(0, 0.4, 50), np.linspace(0.6, 1, 50)]
+    assert 0.4 <= best_f1_threshold(y, good) <= 0.6
+    ci = bootstrap_ci(y, {"good": good, "random": np.random.default_rng(0).random(100)},
+                      metrics=("accuracy",), reference="random", n_boot=50)
+    g = ci[ci.model == "good"].iloc[0]
+    assert g["value"] == 1.0 and g["ci_low"] <= g["value"] <= g["ci_high"] and g["diff_ci_low"] > 0
 
 
 def test_fusion_features_and_training(tmp_path):

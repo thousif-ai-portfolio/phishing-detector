@@ -202,7 +202,27 @@ Full tables and graphs are in `results/`. These were produced by `scripts/run_pi
 
 - At a 0.1% false-positive rate, fusion detects 55.8% of phishing emails, compared with 62.3% for DistilBERT alone. On this data the URL evidence doesn't add to the email model.
 - Legitimate mail is from 2002 and phishing from 2022–2024. `clean_email` hides the clearest era clues (years become `[YEAR]`; reply quoting, "X wrote:" lines and mailing-list footers are removed; HTML links count as `[URL]` like plain-text links). Scores barely changed after this, but topic differences remain (for example "linux" and "list" are top legitimate words). See `results/email_baseline_top_words.csv` and the report's Limitations section.
-- Tests: 65 passed, including end-to-end edge cases with the real models.
+- Tests: 66 passed, including end-to-end edge cases with the real models.
+
+### Extra checks on the saved models
+
+`python scripts\run_pipeline.py extras` re-scores the saved models (no training) and writes
+`url_threshold_ensemble.csv`, `url_ci.csv`, `fusion_subsets_test.csv` and `email_ci.csv` to `results/`.
+Intervals are 95% bootstrap intervals on the test split (1,000 resamples). Thresholds and feature subsets are
+chosen on the **validation** split only.
+
+- **URL threshold:** the best-F1 threshold on validation is 0.43–0.48, close to 0.5. On test it changes F1 by at
+  most +0.003 and raises the false-positive rate by about 1.5 points, so the app keeps 0.5.
+- **URL model averaging:** averaging CNN + BiLSTM with the TF-IDF LR gives F1 0.7743 and ROC-AUC 0.8984, against
+  0.7652 and 0.8936 for CNN + BiLSTM alone (F1 gain +0.009, 95% interval +0.006 to +0.012). The gain is small but
+  real. The app still uses CNN + BiLSTM alone, because its URL explanations need a single character model.
+- **CNN + BiLSTM vs CNN:** F1 +0.007 (interval +0.003 to +0.011): a small, real improvement.
+- **Email, DistilBERT vs TF-IDF LR:** no clear difference. The accuracy gap is −0.008 to +0.011 and the F1 gap is
+  −0.022 to +0.029; both intervals contain 0.
+- **Fusion feature subsets:** the subset chosen on validation (`text + URL`) does not beat the email model alone on
+  test. Every subset has the same test accuracy and F1. "All except URL model" looked best on validation at a
+  0.1% false-positive rate (77.5%) but scores 5.8% on test. With 752 test emails, numbers at a 0.1% false-positive
+  rate are not reliable: DistilBERT's 95% interval there is 55% to 97%.
 
 ## Limitations
 

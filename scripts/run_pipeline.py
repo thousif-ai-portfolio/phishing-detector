@@ -4,6 +4,7 @@ Stages (run in order; each saves its models to models/ and numbers/plots to resu
     python scripts\\run_pipeline.py url
     python scripts\\run_pipeline.py email
     python scripts\\run_pipeline.py fusion
+    python scripts\\run_pipeline.py extras   (optional: checks on the saved models, no training)
 
 Every number written to results/ comes from running these models on the held-out
 test split. Nothing is typed in by hand.
@@ -205,15 +206,97 @@ def stage_fusion(args):
     log("fusion stage done")
 
 
+def stage_extras(args):
+    """Extra checks on the saved models (no training): validation-tuned thresholds, model averaging,
+    fusion feature subsets chosen on validation, and 95% bootstrap confidence intervals on test."""
+    import joblib
+
+    from src.email_model import EmailDetector
+    from src.evaluation import best_f1_threshold, bootstrap_ci
+    from src.fusion import FEATURE_NAMES, ablation, feature_matrix, make_fusion_model, score_emails
+    from src.url_model import URLDetector
+
+    # ---- URL: threshold tuned on validation, and averaging models
+    val, test = pd.read_csv(URLS / "val.csv"), pd.read_csv(URLS / "test.csv")
+    yv, yt = val["label"].to_numpy(), test["label"].to_numpy()
+    log("scoring URL models on validation and test ...")
+    p = {}
+    for name, path in [("CNN", "url_cnn.pt"), ("CNN + BiLSTM", "url_cnn_bilstm.pt")]:
+        det = URLDetector(MOD / path)
+        p[name] = (det.predict_proba(val["url"].tolist()), det.predict_proba(test["url"].tolist()))
+    lr = joblib.load(MOD / "baselines" / "url_lr_tfidf_char_35.joblib")
+    p["LR (TF-IDF char 3-5)"] = tuple(lr.predict_proba(d["url_norm"].tolist())[:, 1] for d in (val, test))
+    avg = lambda *ks: tuple(np.mean([p[k][i] for k in ks], axis=0) for i in (0, 1))  # noqa: E731
+    p["Average: CNN + BiLSTM, TF-IDF LR"] = avg("CNN + BiLSTM", "LR (TF-IDF char 3-5)")
+    p["Average: all three"] = avg("CNN", "CNN + BiLSTM", "LR (TF-IDF char 3-5)")
+    rows, val_auc = {}, []
+    for k, (pv, pt) in p.items():
+        t = best_f1_threshold(yv, pv)
+        rows[f"{k} @ 0.5"] = compute_metrics(yt, pt)
+        rows[f"{k} @ {t:.2f} (tuned on val)"] = compute_metrics(yt, pt, t)
+        val_auc += [round(compute_metrics(yv, pv)["roc_auc"], 4)] * 2
+    table = results_table(rows)
+    table.insert(0, "val_roc_auc", val_auc)
+    table.to_csv(RES / "url_threshold_ensemble.csv")
+    print(table.to_string())
+    log("URL bootstrap ...")
+    ci = bootstrap_ci(yt, {k: v[1] for k, v in p.items()}, reference="CNN + BiLSTM", n_boot=args.n_boot)
+    ci.to_csv(RES / "url_ci.csv", index=False)
+
+    # ---- Email: is DistilBERT really different from the TF-IDF baseline?
+    etest = pd.read_csv(EMAILS / "test.csv")
+    ye = etest["label"].to_numpy()
+    eb = joblib.load(MOD / "baselines" / "email_lr_tfidf_words.joblib")
+    eprobs = {"LR (TF-IDF words)": eb.predict_proba(etest["text"].fillna("").tolist())[:, 1],
+              "DistilBERT": np.load(RES / "email_test_probs.npy")}
+
+    # ---- Fusion: pick the feature subset on VALIDATION (out-of-fold PR-AUC), then test once
+    log("scoring validation and test emails for fusion ...")
+    url_det, email_det = URLDetector(MOD / "url_cnn_bilstm.pt"), EmailDetector(MOD / "distilbert_email")
+    eval_ = pd.read_csv(EMAILS / "val.csv")
+    X = {}
+    for s, df in (("val", eval_), ("test", etest)):
+        raw = df["text_raw"].fillna("").astype(str).tolist()
+        X[s] = feature_matrix(*score_emails(raw, email_det, url_det, batch_size=32), raw)
+    yev = eval_["label"].to_numpy()
+    idx = {n: i for i, n in enumerate(FEATURE_NAMES)}
+    subsets = {
+        "text only (p_text)": [idx["p_text"]],
+        "text + URL": [idx["p_text"], idx["max_p_url"]],
+        "all features (fusion)": list(range(len(FEATURE_NAMES))),
+        "all except URL model": [i for n, i in idx.items() if n not in ("max_p_url", "mean_p_url", "n_suspicious_urls")],
+    }
+    oof = ablation(X["val"], yev)
+    rows = {}
+    for k, cols in subsets.items():
+        model = make_fusion_model().fit(X["val"][:, cols], yev)
+        pt = model.predict_proba(X["test"][:, cols])[:, 1]
+        rows[k] = compute_metrics(ye, pt)
+        rows[k]["val_oof_pr_auc"] = compute_metrics(yev, oof[k])["pr_auc"]
+        eprobs[f"Fusion: {k}"] = pt
+    table = results_table(rows)
+    table.insert(0, "val_oof_pr_auc", [round(r["val_oof_pr_auc"], 4) for r in rows.values()])
+    table.to_csv(RES / "fusion_subsets_test.csv")
+    print(table.to_string())
+    print("chosen on validation (highest out-of-fold PR-AUC):", table["val_oof_pr_auc"].idxmax())
+    log("email bootstrap ...")
+    ci = bootstrap_ci(ye, eprobs, metrics=("accuracy", "f1", "roc_auc", "tpr_at_fpr_1pct", "tpr_at_fpr_0.1pct"),
+                      reference="DistilBERT", n_boot=args.n_boot)
+    ci.to_csv(RES / "email_ci.csv", index=False)
+    print(ci.to_string())
+    log("extras stage done")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["url", "email", "fusion"])
+    ap.add_argument("stage", choices=["url", "email", "fusion", "extras"])
     ap.add_argument("--url-epochs", type=int, default=5)
     ap.add_argument("--email-epochs", type=int, default=2)
     ap.add_argument("--max-len", type=int, default=256)
+    ap.add_argument("--n-boot", type=int, default=1000, help="extras: bootstrap resamples")
     ap.add_argument("--skip-train", action="store_true",
                     help="url/email: evaluate the already-saved models instead of training again")
     a = ap.parse_args()
     RES.mkdir(exist_ok=True)
     MOD.mkdir(exist_ok=True)
-    {"url": stage_url, "email": stage_email, "fusion": stage_fusion}[a.stage](a)
+    {"url": stage_url, "email": stage_email, "fusion": stage_fusion, "extras": stage_extras}[a.stage](a)
