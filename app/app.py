@@ -57,7 +57,11 @@ def create_app(detector=None, models_dir=None):
         return state["detector"]
 
     def rate_limited() -> bool:
-        now, q = time.time(), hits[request.remote_addr or "?"]
+        now = time.time()
+        # Forget IPs with no request in the last minute, so this table can't grow forever.
+        for ip in [ip for ip, old in hits.items() if now - old[-1] > 60]:
+            del hits[ip]
+        q = hits[request.remote_addr or "?"]
         while q and now - q[0] > 60:
             q.popleft()
         if len(q) >= RATE_LIMIT:
