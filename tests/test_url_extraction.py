@@ -26,3 +26,11 @@ def test_link_text_mismatch():
     m = find_link_mismatches(html)
     assert len(m) == 1 and m[0]["actual"].startswith("http://login-verify.xyz")
     assert find_link_mismatches('<a href="http://a.com">Click here</a>') == []
+
+
+def test_html_entities_in_links_are_decoded():
+    # Mail clients decode entities, so "&#104;ttp" is a real http link and must not slip past.
+    hidden = '<a href="&#104;ttp://evil.xyz/p">www.paypal.com</a>'
+    assert extract_urls(hidden)[0] == "http://evil.xyz/p"
+    assert find_link_mismatches(hidden) == [{"shown": "www.paypal.com", "actual": "http://evil.xyz/p"}]
+    assert extract_urls('<a href="http://a.com/x?a=1&amp;b=2">x</a>') == ["http://a.com/x?a=1&b=2"]

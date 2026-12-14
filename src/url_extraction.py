@@ -6,6 +6,7 @@ We NEVER open or visit these links - we only read them as text.
 """
 from __future__ import annotations
 
+import html
 import re
 
 from src.preprocessing import URL_RE, get_domain, normalize_url
@@ -23,16 +24,21 @@ def defang(text: str) -> str:
     return re.sub(r"\[\.\]|\(\.\)|\{\.\}", ".", text)
 
 
+def _href(m: re.Match) -> str:
+    """The link target as the mail client sees it: HTML entities decoded (&#104;ttp -> http, &amp; -> &)."""
+    return html.unescape(m.group(1)).strip()
+
+
 def extract_urls(text: str, max_urls: int = MAX_URLS) -> list[str]:
     """Return unique URLs found in the text, in the order they appear."""
     text = defang(str(text))
     found = []
     for m in HREF_RE.finditer(text):
-        href = m.group(1).strip()
+        href = _href(m)
         if href.lower().startswith(("http://", "https://", "www.")):
             found.append(href)
     for m in URL_RE.finditer(text):
-        found.append(m.group(0))
+        found.append(html.unescape(m.group(0)))
     out, seen = [], set()
     for u in found:
         u = u.rstrip(_TRAILING)
@@ -52,8 +58,8 @@ def find_link_mismatches(text: str) -> list[dict]:
     """
     mismatches = []
     for m in HREF_RE.finditer(defang(str(text))):
-        href = m.group(1).strip()
-        shown = _TAG_RE.sub("", m.group(2)).strip()
+        href = _href(m)
+        shown = html.unescape(_TAG_RE.sub("", m.group(2))).strip()
         if not shown or not _LOOKS_LIKE_DOMAIN.match(shown):
             continue
         if not href.lower().startswith(("http://", "https://", "www.")):
