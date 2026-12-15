@@ -13,6 +13,7 @@ def test_extracts_href_and_dedupes():
 
 def test_defanged_links():
     assert extract_urls("visit hxxp://bad[.]com/x now") == ["http://bad.com/x"]
+    assert extract_urls("visit hxxps[:]//bad[dot]com/x now") == ["https://bad.com/x"]
 
 
 def test_no_urls_and_limit():
@@ -41,3 +42,17 @@ def test_backslash_or_space_in_href_cannot_hide_a_link():
         html = f'<a href="{href}">www.paypal.com</a>'
         assert extract_urls(html)[0] == href.strip()
         assert find_link_mismatches(html) == [{"shown": "www.paypal.com", "actual": href.strip()}]
+
+
+def test_links_without_scheme_and_decoy_attributes():
+    for tag in ('<a href="//evil.xyz/a">', '<a data-href="http://paypal.com" href="//evil.xyz/a">'):
+        html = tag + "www.paypal.com</a>"
+        assert "//evil.xyz/a" in extract_urls(html)
+        assert find_link_mismatches(html) == [{"shown": "www.paypal.com", "actual": "//evil.xyz/a"}]
+    assert extract_urls('<a href="/local/page">x</a>') == []
+
+
+def test_disguised_link_text_is_still_a_mismatch():
+    for shown in ("www.paypal.com.", "paypal.com?x=1", "www.paypal.com:443/x", "pay\u200bpal.com"):
+        assert len(find_link_mismatches(f'<a href="http://evil.xyz">{shown}</a>')) == 1
+        assert find_link_mismatches(f'<a href="http://paypal.com">{shown}</a>') == []

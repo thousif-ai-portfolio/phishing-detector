@@ -110,8 +110,11 @@ def create_app(detector=None, models_dir=None):
         url, err = _json_field("url", MAX_URL_LEN)
         if err:
             return err
-        # A URL has no spaces and contains a dot (example.com) or an IPv6 address in brackets ([::1]).
-        if any(c.isspace() for c in url) or not ("." in url or re.search(r"\[[0-9a-fA-F:.]+\]", url)):
+        from src.preprocessing import get_host
+        # A URL has no spaces and contains a dot (example.com), an IPv6 address in brackets ([::1])
+        # or an IP address written as one number (http://3232235777 is 192.168.1.1).
+        if any(c.isspace() for c in url) or not (
+                "." in url or re.search(r"\[[0-9a-fA-F:.]+\]", url) or ("://" in url and "." in get_host(url))):
             return _bad("That does not look like a URL (no spaces, must contain a dot).")
         det = get_detector()
         if det is None:

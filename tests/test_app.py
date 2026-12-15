@@ -48,6 +48,8 @@ def test_predict_url_ok_and_validation(client):
     assert client.post("/api/predict_url", json={"url": "http://a.com/x"}).get_json()["prediction"] == "Phishing"
     assert client.post("/api/predict_url", json={"url": ""}).status_code == 400
     assert client.post("/api/predict_url", json={"url": "no dots here"}).status_code == 400
+    assert client.post("/api/predict_url", json={"url": "http://3232235777/login"}).status_code == 200  # an IP
+    assert client.post("/api/predict_url", json={"url": "http://hello"}).status_code == 400
     assert client.post("/api/predict_url", json={"url": "a.com/" + "x" * 3000}).status_code == 400
     assert client.post("/api/predict_url", json={"nope": 1}).status_code == 400
     assert client.post("/api/predict_url", data="not json").status_code == 400
