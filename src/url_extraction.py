@@ -11,7 +11,8 @@ import re
 
 from src.preprocessing import URL_RE, get_domain, normalize_url
 
-HREF_RE = re.compile(r"""(?is)<a\b[^>]*?\bhref\s*=\s*["']?([^"'\s>]+)["']?[^>]*>(.*?)</a\s*>""")
+HREF_RE = re.compile(r"""(?is)<a\b[^>]*?\bhref\s*=\s*["']?\s*([^"'\s>]+)["']?[^>]*>(.*?)</a\s*>""")
+_WEB_LINK_RE = re.compile(r"(?i)^(?:https?:[/\\]{2}|www\.)")  # browsers read "\\" as "/"
 _TAG_RE = re.compile(r"(?s)<[^>]+>")
 _TRAILING = ".,;:!?)]}'\">"
 _LOOKS_LIKE_DOMAIN = re.compile(r"(?i)^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/\S*)?$")
@@ -35,7 +36,7 @@ def extract_urls(text: str, max_urls: int = MAX_URLS) -> list[str]:
     found = []
     for m in HREF_RE.finditer(text):
         href = _href(m)
-        if href.lower().startswith(("http://", "https://", "www.")):
+        if _WEB_LINK_RE.match(href):
             found.append(href)
     for m in URL_RE.finditer(text):
         found.append(html.unescape(m.group(0)))
@@ -62,7 +63,7 @@ def find_link_mismatches(text: str) -> list[dict]:
         shown = html.unescape(_TAG_RE.sub("", m.group(2))).strip()
         if not shown or not _LOOKS_LIKE_DOMAIN.match(shown):
             continue
-        if not href.lower().startswith(("http://", "https://", "www.")):
+        if not _WEB_LINK_RE.match(href):
             continue
         if get_domain(shown) != get_domain(href):
             mismatches.append({"shown": shown[:200], "actual": href[:500]})

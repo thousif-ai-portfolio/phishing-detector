@@ -29,6 +29,13 @@ def test_host_edge_cases():
     assert get_host("http://" + "☃" * 100 + ".com").endswith(".com")  # invalid IDN: kept, no crash
 
 
+def test_backslash_cannot_hide_the_real_host():
+    # Browsers read "\\" as "/", so all of these open evil.xyz, not paypal.com.
+    for url in (r"http://evil.xyz\@paypal.com/login", r"http://evil.xyz\.paypal.com", r"http:\\evil.xyz\login"):
+        assert get_host(url) == "evil.xyz" and get_domain(url) == "evil.xyz"
+    assert normalize_url(r"http://a.com/x?q=b\c") == r"a.com/x?q=b\c"  # kept after "?"
+
+
 def test_lexical_features_complete_and_sensible():
     f = url_lexical_features("http://192.168.0.1/paypal/login@verify")
     assert list(f) == LEXICAL_FEATURES

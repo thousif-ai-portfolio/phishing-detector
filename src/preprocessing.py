@@ -29,6 +29,7 @@ EMAIL_MAX_CHARS = 20000
 
 # ---------------------------------------------------------------- URL helpers
 _SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.I)
+_BEFORE_QUERY_RE = re.compile(r"^[^?#]+")
 _WWW_RE = re.compile(r"^www\d*\.", re.I)
 IP_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 # Used to find URLs inside email text (also used by url_extraction.py).
@@ -51,8 +52,12 @@ def normalize_url(url: str) -> str:
 
     Why: in many datasets benign URLs have no "http://" while phishing URLs do.
     A model could "cheat" by learning that difference, so we remove it.
+
+    Browsers read "\\" as "/" (before any ? or #), so we do too. Otherwise
+    'http://evil.xyz\\@paypal.com' looks like paypal.com but opens evil.xyz.
     """
     url = str(url).strip().strip("\"'<>")
+    url = _BEFORE_QUERY_RE.sub(lambda m: m.group(0).replace("\\", "/"), url)
     url = _SCHEME_RE.sub("", url)
     url = _WWW_RE.sub("", url)
     url = url.rstrip("/")
