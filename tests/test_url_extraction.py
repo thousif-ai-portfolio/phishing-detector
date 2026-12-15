@@ -34,3 +34,10 @@ def test_html_entities_in_links_are_decoded():
     assert extract_urls(hidden)[0] == "http://evil.xyz/p"
     assert find_link_mismatches(hidden) == [{"shown": "www.paypal.com", "actual": "http://evil.xyz/p"}]
     assert extract_urls('<a href="http://a.com/x?a=1&amp;b=2">x</a>') == ["http://a.com/x?a=1&b=2"]
+
+
+def test_backslash_or_space_in_href_cannot_hide_a_link():
+    for href in (r"http://evil.xyz\@paypal.com/a", r"http:\\evil.xyz/a", " http://evil.xyz/a"):
+        html = f'<a href="{href}">www.paypal.com</a>'
+        assert extract_urls(html)[0] == href.strip()
+        assert find_link_mismatches(html) == [{"shown": "www.paypal.com", "actual": href.strip()}]
