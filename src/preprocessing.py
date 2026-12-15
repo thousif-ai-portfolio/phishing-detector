@@ -16,6 +16,7 @@ import html
 import json
 import math
 import re
+import socket
 from collections import Counter
 from pathlib import Path
 
@@ -28,10 +29,12 @@ URL_MAX_LEN = 2048
 EMAIL_MAX_CHARS = 20000
 
 # ---------------------------------------------------------------- URL helpers
-_SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.\-]*://", re.I)
+# Browsers accept any number of slashes after http(s):, and "//host" with no scheme at all.
+_SCHEME_RE = re.compile(r"^(?:https?:/+|[a-z][a-z0-9+.\-]*://|//+)", re.I)
 _BEFORE_QUERY_RE = re.compile(r"^[^?#]+")
 _WWW_RE = re.compile(r"^www\d*\.", re.I)
 IP_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+_NUMERIC_HOST_RE = re.compile(r"^(?:0x[0-9a-f]+|[0-9]+)(?:\.(?:0x[0-9a-f]+|[0-9]+)){0,3}$")
 # Used to find URLs inside email text (also used by url_extraction.py).
 URL_RE = re.compile(r"""(?i)\b(?:(?:https?|ftp)://|www\.)[^\s<>"'(){}\[\]]+""")
 EMAIL_ADDR_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
@@ -72,6 +75,7 @@ def get_host(url: str) -> str:
     - Non-English (Unicode) host names are converted to their ASCII 'punycode' form
       ('pаypal.com' with a Cyrillic 'а' -> 'xn--pypal-4ve.com'). This is how browsers
       really see them, and it exposes look-alike tricks.
+    - Disguised IP addresses are written normally: 'http://3232235777/' -> '192.168.1.1'
     """
     norm = normalize_url(url)
     host = re.split(r"[/?#]", norm, maxsplit=1)[0]
@@ -85,6 +89,12 @@ def get_host(url: str) -> str:
             host = host.encode("idna").decode("ascii")
         except UnicodeError:
             pass  # invalid international name: keep as typed
+    host = host.rstrip(".")  # "paypal.com." is the same website as "paypal.com"
+    if _NUMERIC_HOST_RE.match(host):
+        try:
+            host = socket.inet_ntoa(socket.inet_aton(host))  # only converts text, no network access
+        except OSError:
+            pass  # not a valid IP: keep as typed
     return host
 
 

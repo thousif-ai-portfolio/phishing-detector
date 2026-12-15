@@ -36,6 +36,19 @@ def test_backslash_cannot_hide_the_real_host():
     assert normalize_url(r"http://a.com/x?q=b\c") == r"a.com/x?q=b\c"  # kept after "?"
 
 
+def test_odd_slashes_cannot_hide_the_real_host():
+    for url in ("http:///evil.xyz/a", "http:/evil.xyz/a", "//evil.xyz/a", "http://evil.xyz./a"):
+        assert get_host(url) == "evil.xyz"
+
+
+def test_disguised_ip_addresses():
+    for url in ("http://3232235777/login", "http://0xC0A80101/", "http://0300.0250.1.1/", "http://192.168.257/"):
+        assert get_host(url) == "192.168.1.1"
+        assert url_lexical_features(url)["has_ip_host"] == 1
+    assert get_host("http://99999999999/") == "99999999999"  # too big to be an IP: kept, no crash
+    assert get_host("http://123.example.com/") == "123.example.com"
+
+
 def test_lexical_features_complete_and_sensible():
     f = url_lexical_features("http://192.168.0.1/paypal/login@verify")
     assert list(f) == LEXICAL_FEATURES

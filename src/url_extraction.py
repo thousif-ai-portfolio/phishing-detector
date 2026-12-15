@@ -11,18 +11,20 @@ import re
 
 from src.preprocessing import URL_RE, get_domain, normalize_url
 
-HREF_RE = re.compile(r"""(?is)<a\b[^>]*?\bhref\s*=\s*["']?\s*([^"'\s>]+)["']?[^>]*>(.*?)</a\s*>""")
-_WEB_LINK_RE = re.compile(r"(?i)^(?:https?:[/\\]{2}|www\.)")  # browsers read "\\" as "/"
+HREF_RE = re.compile(r"""(?is)<a\b[^>]*?(?<![\w-])href\s*=\s*(?:["']\s*)?([^"'\s>]+)["']?[^>]*>(.*?)</a\s*>""")
+_WEB_LINK_RE = re.compile(r"(?i)^(?:https?:[/\\]+|[/\\]{2}|www\.)")  # browsers read "\\" as "/"
 _TAG_RE = re.compile(r"(?s)<[^>]+>")
 _TRAILING = ".,;:!?)]}'\">"
-_LOOKS_LIKE_DOMAIN = re.compile(r"(?i)^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/\S*)?$")
+_LOOKS_LIKE_DOMAIN = re.compile(r"(?i)^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#]\S*)?$")
+_INVISIBLE_RE = re.compile("[\\u00ad\\u200b-\\u200f\\u2060\\ufeff]")  # zero-width characters, soft hyphen
 MAX_URLS = 50
 
 
 def defang(text: str) -> str:
-    """Undo common link hiding tricks: hxxp:// -> http://, example[.]com -> example.com."""
+    """Undo common link hiding tricks: hxxp:// -> http://, example[.]com or example[dot]com -> example.com."""
+    text = re.sub(r"(?i)\b(h(?:xx|tt)ps?)\[:\]//", r"\1://", text)
     text = re.sub(r"(?i)\bhxxp(s?)://", r"http\1://", text)
-    return re.sub(r"\[\.\]|\(\.\)|\{\.\}", ".", text)
+    return re.sub(r"(?i)\[(?:\.|dot)\]|\((?:\.|dot)\)|\{(?:\.|dot)\}", ".", text)
 
 
 def _href(m: re.Match) -> str:
@@ -60,7 +62,7 @@ def find_link_mismatches(text: str) -> list[dict]:
     mismatches = []
     for m in HREF_RE.finditer(defang(str(text))):
         href = _href(m)
-        shown = html.unescape(_TAG_RE.sub("", m.group(2))).strip()
+        shown = _INVISIBLE_RE.sub("", html.unescape(_TAG_RE.sub("", m.group(2)))).strip().rstrip(_TRAILING)
         if not shown or not _LOOKS_LIKE_DOMAIN.match(shown):
             continue
         if not _WEB_LINK_RE.match(href):
