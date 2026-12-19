@@ -56,3 +56,14 @@ def test_disguised_link_text_is_still_a_mismatch():
     for shown in ("www.paypal.com.", "paypal.com?x=1", "www.paypal.com:443/x", "pay\u200bpal.com"):
         assert len(find_link_mismatches(f'<a href="http://evil.xyz">{shown}</a>')) == 1
         assert find_link_mismatches(f'<a href="http://paypal.com">{shown}</a>') == []
+
+
+def test_unicode_lookalike_link_text_is_still_a_mismatch():
+    # "pаypal.com" with a Cyrillic "а", and full-width dots, used to skip the check entirely.
+    for shown in ("pаypal.com", "paypal。com", "www.paypal．com"):
+        assert len(find_link_mismatches(f'<a href="http://evil.xyz">{shown}</a>')) == 1
+    assert len(find_link_mismatches('<a href="https://paypal.com">pаypal.com</a>')) == 1
+    # A real international domain linked to itself is not a mismatch.
+    assert find_link_mismatches('<a href="http://xn--mnchen-3ya.de">münchen.de</a>') == []
+    assert find_link_mismatches('<a href="http://paypal.com">paypal。com</a>') == []
+    assert find_link_mismatches('<a href="http://a.com">my_file.txt</a>') == []
