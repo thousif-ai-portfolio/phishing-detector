@@ -15,7 +15,12 @@ HREF_RE = re.compile(r"""(?is)<a\b[^>]*?(?<![\w-])href\s*=\s*(?:["']\s*)?([^"'\s
 _WEB_LINK_RE = re.compile(r"(?i)^(?:https?:[/\\]+|[/\\]{2}|www\.)")  # browsers read "\\" as "/"
 _TAG_RE = re.compile(r"(?s)<[^>]+>")
 _TRAILING = ".,;:!?)]}'\">"
-_LOOKS_LIKE_DOMAIN = re.compile(r"(?i)^(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d+)?(?:[/?#]\S*)?$")
+# Letters from any language, and the dots browsers accept in host names ("。" "．" "｡"),
+# so look-alike link text such as "pаypal.com" (Cyrillic "а") is still checked.
+_LABEL = r"(?:[^\W_]|-)+"
+_LOOKS_LIKE_DOMAIN = re.compile(
+    rf"(?i)^(?:https?://)?(?:www\.)?{_LABEL}(?:[.。．｡]{_LABEL})+(?::\d+)?(?:[/?#]\S*)?$"
+)
 _INVISIBLE_RE = re.compile("[\\u00ad\\u200b-\\u200f\\u2060\\ufeff]")  # zero-width characters, soft hyphen
 MAX_URLS = 50
 
